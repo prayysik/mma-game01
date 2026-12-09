@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MMA Promotion Manager v3.1</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(135deg, #0a0a14 0%, #1a1a2e 100%);
+    color: #eee; min-height: 100vh; padding: 16px;
+  }
+  .header {
+    max-width: 1400px; margin: 0 auto 16px;
+    display: flex; justify-content: space-between; align-items: center;
+    background: rgba(0,0,0,0.5); padding: 12px 20px;
+    border-radius: 12px; border: 1px solid #333; flex-wrap: wrap; gap: 10px;
+  }
+  .header h1 { color: #ff4444; font-size: 22px; }
+  .header .finances { display: flex; gap: 16px; align-items: center; font-size: 14px; flex-wrap: wrap; }
+  .header .money { color: #44ff88; font-weight: bold; font-size: 18px; }
+  .header .money.bad { color: #ff4444; }
+  .header .events { color: #ffcc44; }
+  .header .week { color: #66aaff; }
+  
+  .container { max-width: 1400px; margin: 0 auto; display: grid; grid-template-columns: 300px 1fr 340px; gap: 16px; }
+  @media (max-width: 1100px) { .container { grid-template-columns: 1fr; } }
+  
+  .panel { background: rgba(0,0,0,0.4); border-radius: 12px; padding: 16px; border: 1px solid #333; }
+  .panel h2 { color: #ff6644; font-size: 13px; text-transform: uppercase; margin-bottom: 10px; letter-spacing: 1px; border-bottom: 1px solid #333; padding-bottom: 6px; }
+  
+  button {
+    background: #2a3a5a; color: #fff; border: 1px solid #3a4a6a;
+    padding: 8px 12px; border-radius: 6px; cursor: pointer;
+    font-size: 12px; transition: all 0.2s; font-weight: 500;
+  }
+  button:hover:not(:disabled) { background: #3a4a7a; border-color: #ff4444; }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-primary { background: linear-gradient(135deg, #cc2222, #ff4444); border-color: #ff6666; }
+  .btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #ff4444, #ff6666); }
+  .btn-green { background: linear-gradient(135deg, #228822, #44cc44); border-color: #66ff66; }
+  .btn-gold { background: linear-gradient(135deg, #aa7700, #ffaa00); border-color: #ffcc44; color: #000; }
+  .btn-blue { background: linear-gradient(135deg, #2266cc, #4488ff); border-color: #66aaff; }
+  .btn-purple { background: linear-gradient(135deg, #6622aa, #aa44ff); border-color: #cc66ff; }
+  .btn-small { padding: 4px 8px; font-size: 11px; }
+  .btn-block { width: 100%; margin-bottom: 6px; }
+  
+  .main-tabs { display: flex; gap: 4px; margin-bottom: 12px; flex-wrap: wrap; }
+  .main-tab { padding: 8px 14px; background: #1e2a4a; border-radius: 6px; cursor: pointer; font-size: 12px; border: 1px solid #2a3a5a; color: #8899bb; font-weight: 500; }
+  .main-tab.active { background: #ff4444; color: #fff; border-color: #ff6666; }
+  .main-tab:hover:not(.active) { background: #2a3a5a; color: #fff; }
+  
+  .div-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; }
+  .div-tab { padding: 6px 10px; background: #1e2a4a; border-radius: 6px; cursor: pointer; font-size: 11px; border: 1px solid #2a3a5a; color: #8899bb; }
+  .div-tab.active { background: #ff4444; color: #fff; border-color: #ff6666; }
+  .div-tab:hover:not(.active) { background: #2a3a5a; color: #fff; }
+  .div-tab .count { background: rgba(0,0,0,0.4); padding: 0 5px; border-radius: 8px; margin-left: 4px; font-size: 10px; }
+  
+  .fighters-list { display: flex; flex-direction: column; gap: 6px; max-height: 600px; overflow-y: auto; }
+  .fighter-card {
+    background: #1a2440; border-radius: 8px; padding: 10px;
+    border: 1px solid #2a3a5a; display: grid;
+    grid-template-columns: 40px 1fr auto; gap: 10px;
+    align-items: center; font-size: 13px;
+  }
+  .fighter-card.champion { border-color: #ffaa00; background: linear-gradient(135deg, #1a2440, #2a1a1a); }
+  .fighter-avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: linear-gradient(135deg, #ff4444, #ff7744);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: bold; font-size: 16px; color: #fff;
+  }
+  .fighter-avatar.champ-avatar { background: linear-gradient(135deg, #ffaa00, #ffcc44); color: #000; }
+  .fighter-info { min-width: 0; }
+  .fighter-name { font-weight: bold; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fighter-stats { font-size: 11px; color: #8899bb; margin-top: 2px; }
+  .fighter-stats .record { color: #ffcc44; }
+  .fighter-team { font-size: 10px; color: #ff88ff; margin-top: 2px; }
+  .fighter-fee { font-size: 11px; color: #44ff88; text-align: right; }
+  .fighter-fee .label { color: #8899bb; font-size: 9px; text-transform: uppercase; }
+  
+  .empty-state { text-align: center; color: #666; padding: 20px; font-size: 13px; }
+  
+  .fight-slot {
+    background: #0f1626; border-radius: 8px; padding: 10px;
+    margin-bottom: 8px; border: 1px dashed #3a4a6a;
+    font-size: 12px; text-align: center; color: #8899bb; cursor: pointer;
+  }
+  .fight-slot.filled { border-style: solid; color: #eee; }
+  .fight-slot.filled.gold { border-color: #ffaa00; background: linear-gradient(135deg, #1a1a20, #2a1a00); }
+  .fight-slot .vs { color: #ff4444; font-weight: bold; font-size: 14px; margin: 4px 0; }
+  .fight-slot .f-type.title { color: #ffaa00; }
+  .fight-slot .f-type.main { color: #ff6644; }
+  .fight-slot .f-type.normal { color: #8899bb; }
+  
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.85); display: none; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+  .modal-overlay.active { display: flex; }
+  .modal { background: #1a2440; padding: 24px; border-radius: 12px; max-width: 600px; width: 100%; max-height: 90vh; overflow-y: auto; border: 2px solid #ff4444; }
+  .modal h2 { color: #ff4444; margin-bottom: 14px; font-size: 20px; }
+  .modal h3 { color: #ffcc44; margin: 12px 0 6px; font-size: 13px; text-transform: uppercase; }
+  .modal p { margin-bottom: 8px; font-size: 13px; line-height: 1.5; }
+  .modal label { display: block; font-size: 12px; color: #8899bb; margin: 10px 0 4px; }
+  .modal input, .modal select {
+    width: 100%; padding: 8px 10px; background: #0f1626;
+    border: 1px solid #3a4a6a; border-radius: 6px; color: #fff;
+    font-size: 13px; font-family: inherit;
+  }
+  .modal input:focus, .modal select:focus { outline: none; border-color: #ff4444; }
+  .modal .btn-row { display: flex; gap: 8px; margin-top: 16px; }
+  .modal .btn-row button { flex: 1; }
+  
+  .log { background: #0f1626; border-radius: 6px; padding: 10px; max-height: 250px; overflow-y: auto; font-size: 12px; line-height: 1.6; border: 1px solid #2a3a5a; }
+  .log div { padding: 2px 0; border-bottom: 1px solid #1a2540; }
+  .log .win { color: #44ff88; }
+  .log .lose { color: #ff5555; }
+  .log .info { color: #66aaff; }
+  .log .money-in { color: #44ff88; font-weight: bold; }
+  .log .money-out { color: #ff5555; font-weight: bold; }
+  .log .champ { color: #ffaa00; font-weight: bold; }
+  .log .signing { color: #ff88ff; font-weight: bold; }
+  .log .team { color: #aa88ff; font-weight: bold; }
+  .log::-webkit-scrollbar { width: 6px; }
+  .log::-webkit-scrollbar-thumb { background: #3a4a6a; border-radius: 3px; }
+  
+  .finance-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 12px; border-bottom: 1px solid #1a2540; }
+  .finance-row .lbl { color: #8899bb; }
+  .finance-row .val { color: #fff; font-weight: bold; }
+  .finance-row .val.green { color: #44ff88; }
+  .finance-row .val.red { color: #ff4444; }
+  
+  .quick-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-bottom: 10px; }
+  .quick-stat { background: #0f1626; border-radius: 6px; padding: 8px; text-align: center; border: 1px solid #2a3a5a; }
+  .quick-stat .lbl { font-size: 10px; color: #8899bb; text-transform: uppercase; }
+  .quick-stat .val { font-size: 16px; font-weight: bold; color: #ffcc44; }
+  
+  .rank-table { background: #0f1626; border-radius: 6px; padding: 8px; border: 1px solid #2a3a5a; font-size: 12px; max-height: 600px; overflow-y: auto; }
+  .rank-header { display: grid; grid-template-columns: 30px 1fr 35px 60px; gap: 6px; padding: 4px 6px; color: #8899bb; font-size: 10px; text-transform: uppercase; border-bottom: 1px solid #2a3a5a; position: sticky; top: 0; background: #0f1626; z-index: 1; }
+  .rank-row { display: grid; grid-template-columns: 30px 1fr 35px 60px; gap: 6px; padding: 6px; border-bottom: 1px solid #1a2540; align-items: center; }
+  .rank-row.champion { background: rgba(255,170,0,0.15); border-left: 2px solid #ffaa00; }
+  .rank-row.p4p { background: rgba(255,68,255,0.08); border-left: 2px solid #ff88ff; }
+  .rank-pos { font-weight: bold; color: #8899bb; text-align: center; }
+  .rank-pos.champ { color: #ffaa00; }
+  .rank-pos.p4p-pos { color: #ff88ff; }
+  .rank-name { font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rank-name .division-tag { font-size: 9px; color: #8899bb; margin-left: 4px; }
+  .rank-age { text-align: center; color: #8899bb; font-size: 11px; }
+  .rank-rec { text-align: right; color: #ffcc44; font-size: 11px; }
+  
+  .calendar-list { display: flex; flex-direction: column; gap: 8px; max-height: 600px; overflow-y: auto; }
+  .calendar-event { background: #1a2440; border-radius: 8px; padding: 12px; border: 1px solid #2a3a5a; font-size: 13px; }
+  .calendar-event.this-week { border-color: #44ff88; box-shadow: 0 0 8px rgba(68,255,136,0.3); }
+  .calendar-event.past { opacity: 0.6; }
+  .cal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+  .cal-week { color: #66aaff; font-weight: bold; font-size: 12px; }
+  .cal-name { font-size: 14px; font-weight: bold; color: #fff; }
+  .cal-meta { color: #8899bb; font-size: 11px; margin-top: 4px; }
+  .cal-fights { color: #8899bb; font-size: 11px; margin-top: 6px; line-height: 1.5; }
+  .cal-status-badge { font-size: 10px; padding: 2px 6px; border-radius: 4px; text-transform: uppercase; font-weight: bold; }
+  .cal-status-badge.past { background: #2a3a5a; color: #8899bb; }
+  .cal-status-badge.this-week { background: #44ff88; color: #000; }
+  .cal-status-badge.upcoming { background: #2266cc; color: #fff; }
+  
+  .team-card { background: #1a2440; border-radius: 8px; padding: 12px; border: 1px solid #6a3a9a; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .team-card:hover { border-color: #aa44ff; }
+  .team-card .team-name { font-weight: bold; color: #cc88ff; font-size: 14px; }
+  .team-card .team-info { font-size: 11px; color: #8899bb; margin-top: 4px; }
+  .team-card .team-fighters { font-size: 11px; color: #8899bb; margin-top: 6px; line-height: 1.5; }
+  
+  .welcome { position: fixed; inset: 0; background: linear-gradient(135deg, #0a0a14 0%, #1a1a2e 100%); z-index: 200; display: flex; align-items: center; justify-content: center; padding: 20px; overflow-y: auto; }
+  .welcome-inner { max-width: 500px; width: 100%; background: rgba(0,0,0,0.5); border-radius: 16px; padding: 30px; border: 2px solid #ff4444; text-align: center; }
+  .welcome h1 { font-size: 30px; margin-bottom: 8px; color: #ff4444; }
+  .welcome p { color: #8899bb; margin-bottom: 20px; font-size: 14px; }
+  .welcome button { width: 100%; padding: 14px; font-size: 15px; margin-bottom: 10px; }
+  .save-info { font-size: 11px; color: #8899bb; margin-top: 8px; margin-bottom: 12px; }
+</style>
+</head>
+<body>
+
+<div class="welcome" id="welcome">
+  <div class="welcome-inner">
+    <h1>🏟️ MMA PROMOTION v3.1</h1>
+    <p>Бойцы, дивизионы, пояса, команды, календарь</p>
+    <div id="continue-wrap" style="display:none;">
+      <button class="btn-blue" id="btn-continue">▶️ Продолжить карьеру</button>
+      <div class="save-info" id="save-info"></div>
+    </div>
+    <button class="btn-green" id="btn-load-welcome" style="margin-bottom:10px;">📂 Загрузить сохранение</button>
+    <button class="btn-primary" id="btn-new-start">🆕 Новая карьера</button>
+  </div>
+</div>
+
+<div class="header">
+  <h1>🏟️ MMA PROMOTION</h1>
+  <div class="finances">
+    <div class="week">📅 Неделя: <span id="week-num">1</span></div>
+    <div class="events">🎬 Ивентов: <span id="event-count">0</span></div>
+    <div class="money" id="header-money">$100,000</div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="panel">
+    <h2>➕ Создать</h2>
+    <button class="btn-block btn-green" id="btn-create-fighter">🥊 Новый боец</button>
+    <button class="btn-block" id="btn-create-champ">👑 Создать чемпиона</button>
+    <button class="btn-block btn-blue" id="btn-sign-agent">📝 Подписать агента</button>
+    <button class="btn-block btn-purple" id="btn-create-team">🏛️ Создать команду</button>
+    
+    <h2 style="margin-top:16px;">💰 Финансы</h2>
+    <div id="finance-summary"></div>
+    
+    <h2 style="margin-top:16px;">📊 Статистика</h2>
+    <div class="quick-stats" id="promo-stats"></div>
+    
+    <h2 style="margin-top:16px;">💾 Сохранение</h2>
+    <button class="btn-block btn-green" id="btn-save">💾 Сохранить</button>
+    <button class="btn-block btn-blue" id="btn-load">📂 Загрузить</button>
+    <button class="btn-block" id="btn-export">📤 Экспорт в файл</button>
+    <button class="btn-block" id="btn-import">📥 Импорт из файла</button>
+    <button class="btn-block" id="btn-new-career" style="background:#553322;">🔄 Новая карьера</button>
+    <input type="file" id="import-file" accept=".json" style="display:none;">
+    
+    <h2 style="margin-top:16px;">📜 Журнал</h2>
+    <div class="log" id="log"></div>
+  </div>
+  
+  <div class="panel">
+    <div class="main-tabs" id="main-tabs">
+      <div class="main-tab active" data-tab="fighters">👥 Бойцы</div>
+      <div class="main-tab" data-tab="teams">🏛️ Команды</div>
+      <div class="main-tab" data-tab="categories">📊 Категории</div>
+      <div class="main-tab" data-tab="rankings">🏆 Топ-15</div>
+      <div class="main-tab" data-tab="p4p">⭐ P4P</div>
+      <div class="main-tab" data-tab="calendar">📅 Календарь</div>
+    </div>
+    <div id="tab-fighters"><div class="div-tabs" id="div-tabs"></div><div class="fighters-list" id="fighters-list"></div></div>
+    <div id="tab-teams" style="display:none;"><div id="teams-list"></div></div>
+    <div id="tab-categories" style="display:none;"><div id="categories-list" class="fighters-list"></div></div>
+    <div id="tab-rankings" style="display:none;"><div class="div-tabs" id="rank-div-tabs"></div><div class="rank-table" id="rankings-table"></div></div>
+    <div id="tab-p4p" style="display:none;"><div class="rank-table" id="p4p-table"></div></div>
+    <div id="tab-calendar" style="display:none;"><div class="calendar-list" id="calendar-list"></div></div>
+  </div>
+  
+  <div class="panel">
+    <h2>🥊 Кард события</h2>
+    <div id="event-info" style="font-size:12px; color:#8899bb; margin-bottom:8px;"></div>
+    <div id="fight-slots"></div>
+    
+    <h2 style="margin-top:12px;">⚙️ Действия</h2>
+    <button class="btn-block" id="btn-clear-card">🗑️ Очистить кард</button>
+    <button class="btn-block btn-gold" id="btn-add-title">👑 Титульный бой</button>
+    <button class="btn-block btn-primary" id="btn-run-event" disabled>🎬 ПРОВЕСТИ ИВЕНТ</button>
+    
+    <h2 style="margin-top:12px;">📋 Правила</h2>
+    <div style="font-size:11px; color:#8899bb; line-height:1.6;">
+      <div>• <b style="color:#ffaa00;">Титульный</b> — ×2 выручка</div>
+      <div>• <b style="color:#ff6644;">Мейн-ивент</b> — ×1.5 выручка</div>
+      <div>• Каждый ивент = 1 неделя</div>
+      <div>• <b style="color:#aa88ff;">Команда</b> даёт +5% скилла бойцам</div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal"><div class="modal" id="modal-content"></div></div>
+
+<script>
+// ============ CONSTANTS ============
+const DIVISIONS = [
+  { id: 'fly', name: 'Flyweight', emoji: '🪶' },
+  { id: 'bantam', name: 'Bantamweight', emoji: '🐓' },
+  { id: 'feather', name: 'Featherweight', emoji: '🦅' },
+  { id: 'light', name: 'Lightweight', emoji: '🔥' },
+  { id: 'welter', name: 'Welterweight', emoji: '⚡' },
+  { id: 'middle', name: 'Middleweight', emoji: '🏔️' },
+  { id: 'heavy', name: 'Heavyweight', emoji: '🐘' }
+];
+const MIN_FEE = 10000, START_MONEY = 100000, SAVE_KEY = 'mma_promo_v3';
+const EVENT_NAMES = ['UFC Fight Night','Battle of Titans','Cage Warriors','Steel Fist','Midnight Brawl','Royal Rumble MMA','King of the Ring','Blood & Glory','Dynamite Series','Iron Will'];
+const FOREIGN_LEAGUES = ['Bellator','PFL','ONE Championship','Cage Warriors','KSW','RIZIN','ACA','M-1 Global','UFC Contender Series'];
+
+const FIRST_NAMES = ['Иван','Алексей','Дмитрий','Максим','Артём','Никита','Пётр','Григорий','Борис','Тимур','Карлос','Диего','Хуан','Пабло','Луис','Рафаэль','Бруно','Хорхе','Мигель','Андрес','Джейк','Майк','Джон','Том','Сэм','Люк','Райан','Джек','Рик','Стив','Ахмед','Юсуф','Фарид','Омар','Ибрагим','Карим','Хассан','Али','Рашид','Салим','Ли','Кен','Тао','Джун','Хиро','Чен','Вонг','Юн','Мин','Хан','Лукас','Маркус','Дэвид','Пол','Адам','Эрик','Нейт','Кайл','Брэд','Джордан'];
+const NICKNAMES = ['Молот','Сталь','Вихрь','Клинок','Гром','Кулак','Гора','Титан','Танк','Буря','Змея','Кобра','Пантера','Тигр','Лев','Волк','Медведь','Акула','Сокол','Дракон','Огонь','Молния','Ветер','Тень','Призрак','Скорпион','Шакал','Самурай','Викинг','Гладиатор','El Toro','El Diablo','El Fuego','La Bestia','El Rey','El Cazador','El Fantasma','La Sombra','The Hammer','The Snake','The Tank','The Ghost','The Beast','The King','The Hunter','The Storm'];
+const LAST_NAMES = ['Петров','Сильва','Смит','Хан','Вэй','Джонсон','Волков','Родригез','Браун','Али','Танака','Орлов','Соколов','Мендес','Харди','Гасанов','Лю','Нортон','Морозов','Гарсиа','Уилсон','Хассан','Ким','Рэй','Соловьёв','Лопес','Митчелл','Юсупов','Ван','Морган','Белов','Санчес','Форд','Магомедов','Накамура','Стюарт','Кузнецов','Коста','Харрис','Ахметов','Фэнг','Блэк','Дэвис','Мур','Тейлор','Андерсон','Томпсон','Уайт','Кларк','Льюис'];
+
+const STYLES = ['boxer', 'wrestler', 'brawler', 'speedster', 'defender', 'universal'];
+const STYLE_NAMES = {
+  boxer: '🥊 Боксёр', wrestler: '🤼 Борец', brawler: '💪 Панчер',
+  speedster: '⚡ Спринтер', defender: '🛡️ Защитник', universal: '🎯 Универсал'
+};
+
+const TEAM_NAMES = ['AKA','Team Alpha Male','Blackzilians','Jackson Wink','American Top Team','Tiger Muay Thai','Kings MMA','Nova União','Chute Boxe','Serra-Longo','City Kickboxing','Team Quest','Xtreme Couture','Syndicate MMA','Alliance MMA'];
+
+function pickRandom(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function generateName() { return `${pickRandom(FIRST_NAMES)} "${pickRandom(NICKNAMES)}" ${pickRandom(LAST_NAMES)}`; }
+
+function generateStats(style, baseSkill) {
+  if (style === 'universal') {
+    return {
+      strength: Math.min(100, baseSkill + Math.floor(Math.random() * 10) - 5),
+      speed: Math.min(100, baseSkill + Math.floor(Math.random() * 10) - 5),
+      strike: Math.min(100, baseSkill + Math.floor(Math.random() * 10) - 5),
+      grapple: Math.min(100, baseSkill + Math.floor(Math.random() * 10) - 5),
+      defense: Math.min(100, baseSkill + Math.floor(Math.random() * 10) - 5)
+    };
+  }
+  return {
+    strength: Math.min(100, baseSkill + Math.floor(Math.random() * 20) - 10),
+    speed: Math.min(100, baseSkill + Math.floor(Math.random() * 20) - 10),
+    strike: Math.min(100, baseSkill + Math.floor(Math.random() * 20) - 10),
+    grapple: Math.min(100, baseSkill + Math.floor(Math.random() * 20) - 10),
+    defense: Math.min(100, baseSkill + Math.floor(Math.random() * 20) - 10)
+  };
+}
+
+function createFighter(division, isChampion = false, fromLeague = null) {
+  const style = pickRandom(STYLES);
+  const baseSkill = isChampion ? 70 + Math.floor(Math.random() * 20) : (fromLeague ? 50 + Math.floor(Math.random() * 30) : 30 + Math.floor(Math.random() * 40));
+  const fee = Math.max(MIN_FEE, (isChampion ? 50000 : fromLeague ? 25000 : 10000) + Math.floor(Math.random() * 20000) + baseSkill * 200);
+  return {
+    id: 'f_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6),
+    name: generateName(), division, style, age: 20 + Math.floor(Math.random() * 15),
+    wins: isChampion ? 5 + Math.floor(Math.random() * 15) : fromLeague ? 3 + Math.floor(Math.random() * 10) : Math.floor(Math.random() * 8),
+    losses: fromLeague ? 1 + Math.floor(Math.random() * 5) : Math.floor(Math.random() * 5),
+    fee, champion: isChampion, belts: [], streak: 0, skill: baseSkill,
+    ...generateStats(style, baseSkill),
+    fromLeague, teamId: null
+  };
+}
+
+function createInitialState() {
+  return {
+    money: START_MONEY, fighters: [], teams: [], events: [], customBelts: {},
+    eventCount: 0, totalRevenue: 0, totalExpenses: 0, week: 1,
+    logHistory: [], createdAt: Date.now()
+  };
+}
+
+// ============ SAVE / LOAD / EXPORT / IMPORT ============
+function saveGame() {
+  try {
+    const clean = {
+      money: state.money,
+      fighters: state.fighters.map(f => ({
+        id: f.id, name: f.name, division: f.division, style: f.style, age: f.age,
+        wins: f.wins, losses: f.losses, fee: f.fee, champion: f.champion,
+        belts: (f.belts || []).map(b => ({ division: b.division, name: b.name })),
+        streak: f.streak, skill: f.skill,
+        strength: f.strength, speed: f.speed, strike: f.strike, grapple: f.grapple, defense: f.defense,
+        fromLeague: f.fromLeague || null, teamId: f.teamId || null
+      })),
+      teams: state.teams.map(t => ({ id: t.id, name: t.name, createdAt: t.createdAt })),
+      events: state.events, customBelts: state.customBelts,
+      eventCount: state.eventCount, totalRevenue: state.totalRevenue, totalExpenses: state.totalExpenses,
+      week: state.week,
+      logHistory: (state.logHistory || []).slice(-100).map(e => ({ msg: String(e.msg), cls: String(e.cls || '') })),
+      createdAt: state.createdAt
+    };
+    localStorage.setItem(SAVE_KEY, JSON.stringify(clean));
+    return true;
+  } catch(e) { console.error('Save error:', e); return false; }
+}
+
+function loadGame() {
+  try {
+    const r = localStorage.getItem(SAVE_KEY);
+    if (!r) return null;
+    const p = JSON.parse(r);
+    if (!p || !p.fighters) return null;
+    if (p.week === undefined) p.week = 1;
+    if (!p.events) p.events = [];
+    if (!p.teams) p.teams = [];
+    if (!p.logHistory) p.logHistory = [];
+    return p;
+  } catch(e) { console.error('Load error:', e); return null; }
+}
+
+function deleteSave() { try { localStorage.removeItem(SAVE_KEY); } catch(e) {} }
+
+// ============ UI ============
+const logEl = document.getElementById('log'), modalEl = document.getElementById('modal');
+let state = null, currentDivision = 'fly', currentRankDivision = 'fly', currentTab = 'fighters', currentCard = [];
+
+function log(msg, cls = '') {
+  const div = document.createElement('div');
+  div.className = cls; div.innerHTML = msg;
+  logEl.prepend(div);
+  if (logEl.children.length > 100) logEl.lastChild.remove();
+  if (state) {
+    state.logHistory = state.logHistory || [];
+    state.logHistory.push({ msg: String(msg), cls: String(cls) });
+    if (state.logHistory.length > 150) state.logHistory.shift();
+  }
+}
+
+function fmtMoney(n) { return '$' + n.toLocaleString('en-US'); }
+
+function renderDivisionSelect(selectedId) {
+  return DIVISIONS.map(d => `<option value="${d.id}" ${d.id === selectedId ? 'selected' : ''}>${d.emoji} ${d.name}</option>`).join('');
+}
+
+function updateUI() {
+  document.getElementById('header-money').textContent = fmtMoney(state.money);
+  document.getElementById('header-money').className = 'money' + (state.money < 0 ? ' bad' : '');
+  document.getElementById('event-count').textContent = state.eventCount;
+  document.getElementById('week-num').textContent = state.week;
+  renderFinances(); renderStats(); renderMainTabs(); renderDivTabs(); renderFighters();
+  renderTeams(); renderCategories(); renderRankDivTabs(); renderRankings(); renderP4P();
+  renderCalendar(); renderCard();
+}
+
+function renderMainTabs() {
+  document.querySelectorAll('.main-tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.tab === currentTab);
+    t.onclick = () => {
+      currentTab = t.dataset.tab;
+      ['fighters','teams','categories','rankings','p4p','calendar'].forEach(tab => {
+        const el = document.getElementById('tab-' + tab);
+        if (el) el.style.display = tab === currentTab ? 'block' : 'none';
+      });
+      renderMainTabs();
+      if (currentTab === 'teams') renderTeams();
+      if (currentTab === 'categories') renderCategories();
+    };
+  });
+}
+
+function renderFinances() {
+  const el = document.getElementById('finance-summary');
+  const pendingFees = currentCard.reduce((s, m) => {
+    const a = state.fighters.find(f => f.id === m.a), b = state.fighters.find(f => f.id === m.b);
+    return s + (a?.fee || 0) + (b?.fee || 0);
+  }, 0);
+  el.innerHTML = `
+    <div class="finance-row"><span class="lbl">Баланс</span><span class="val ${state.money < 0 ? 'red' : 'green'}">${fmtMoney(state.money)}</span></div>
+    <div class="finance-row"><span class="lbl">Доход всего</span><span class="val green">${fmtMoney(state.totalRevenue)}</span></div>
+    <div class="finance-row"><span class="lbl">Расход всего</span><span class="val red">${fmtMoney(state.totalExpenses)}</span></div>
+    <div class="finance-row"><span class="lbl">Гонорары карда</span><span class="val ${pendingFees > state.money ? 'red' : ''}">${fmtMoney(pendingFees)}</span></div>
+  `;
+}
+
+function renderStats() {
+  const el = document.getElementById('promo-stats');
+  const champs = state.fighters.filter(f => f.champion).length;
+  const belts = Object.keys(state.customBelts).length;
+  el.innerHTML = `
+    <div class="quick-stat"><div class="lbl">Бойцов</div><div class="val">${state.fighters.length}</div></div>
+    <div class="quick-stat"><div class="lbl">Чемпионов</div><div class="val">${champs}</div></div>
+    <div class="quick-stat"><div class="lbl">Поясов</div><div class="val">${belts}</div></div>
+    <div class="quick-stat"><div class="lbl">Команд</div><div class="val">${state.teams.length}</div></div>
+  `;
+}
+
+function renderDivTabs() {
+  const el = document.getElementById('div-tabs');
+  el.innerHTML = '';
+  DIVISIONS.forEach(d => {
+    const count = state.fighters.filter(f => f.division === d.id).length;
+    const tab = document.createElement('div');
+    tab.className = 'div-tab' + (d.id === currentDivision ? ' active' : '');
+    tab.innerHTML = `${d.emoji} ${d.name} <span class="count">${count}</span>`;
+    tab.onclick = () => { currentDivision = d.id; updateUI(); };
+    el.appendChild(tab);
+  });
+}
+
+function getTeamName(teamId) {
+  if (!teamId) return null;
+  const t = state.teams.find(x => x.id === teamId);
+  return t ? t.name : null;
+}
+
+function renderFighters() {
+  const el = document.getElementById('fighters-list');
+  const fighters = state.fighters.filter(f => f.division === currentDivision).sort((a,b) => (b.champion - a.champion) || (b.skill - a.skill));
+  if (fighters.length === 0) {
+    el.innerHTML = '<div class="empty-state">В дивизионе нет бойцов.<br>Создайте первого!</div>';
+    return;
+  }
+  el.innerHTML = '';
+  fighters.forEach(f => {
+    const card = document.createElement('div');
+    card.className = 'fighter-card' + (f.champion ? ' champion' : '');
+    const initials = f.name.split(' ').slice(0, 2).map(w => w[0]).join('');
+    const teamName = getTeamName(f.teamId);
+    const beltNames = f.belts.map(b => b.name).join(', ');
+    card.innerHTML = `
+      <div class="fighter-avatar ${f.champion ? 'champ-avatar' : ''}">${initials}</div>
+      <div class="fighter-info">
+        <div class="fighter-name">${f.name} ${f.champion ? '👑' : ''} ${f.belts.length ? `🏆${f.belts.length}` : ''}</div>
+        <div class="fighter-stats">${STYLE_NAMES[f.style]} · ${f.age} лет · <span class="record">${f.wins}-${f.losses}</span>${f.streak > 0 ? ` · <span style="color:#44ff88;">W${f.streak}</span>` : f.streak < 0 ? ` · <span style="color:#ff4444;">L${Math.abs(f.streak)}</span>` : ''}</div>
+        ${teamName ? `<div class="fighter-team">🏛️ ${teamName}</div>` : ''}
+        ${beltNames ? `<div style="font-size:10px; color:#ffaa00; margin-top:2px;">🏆 ${beltNames}</div>` : ''}
+      </div>
+      <div class="fighter-fee"><div class="label">Гонорар</div><div>${fmtMoney(f.fee)}</div></div>
+    `;
+    el.appendChild(card);
+  });
+}
+
+function renderTeams() {
+  const el = document.getElementById('teams-list');
+  if (!el) return;
+  if (state.teams.length === 0) {
+    el.innerHTML = '<div class="empty-state">Команд нет.<br>Создайте первую кнопкой «🏛️ Создать команду»!</div>';
+    return;
+  }
+  el.innerHTML = '';
+  state.teams.forEach(team => {
+    const members = state.fighters.filter(f => f.teamId === team.id);
+    const card = document.createElement('div');
+    card.className = 'team-card';
+    card.innerHTML = `
+      <div style="flex:1;">
+        <div class="team-name">🏛️ ${team.name}</div>
+        <div class="team-info">Бойцов: ${members.length} · Бонус к скиллу: +5%</div>
+        <div class="team-fighters">
+          ${members.length > 0
+            ? members.map(m => `${m.champion ? '👑' : '•'} ${m.name} <span style="color:#ffaa00;">${STYLE_NAMES[m.style]}</span>`).join('<br>')
+            : '<span style="color:#666;">Нет бойцов</span>'}
+        </div>
+      </div>
+      <div style="display:flex; flex-direction:column; gap:4px;">
+        <button class="btn-green btn-small" data-team-add="${team.id}">➕ Бойца</button>
+        <button class="btn-small" style="background:#552222;" data-team-del="${team.id}">🗑️ Удалить</button>
+      </div>
+    `;
+    el.appendChild(card);
+  });
+  el.querySelectorAll('button[data-team-add]').forEach(btn => {
+    btn.onclick = () => openAddFighterToTeamModal(btn.dataset.teamAdd);
+  });
+  el.querySelectorAll('button[data-team-del]').forEach(btn => {
+    btn.onclick = () => {
+      const teamId = btn.dataset.teamDel;
+      if (!confirm('Удалить команду? Бойцы останутся без команды.')) return;
+      state.teams = state.teams.filter(t => t.id !== teamId);
+      state.fighters.forEach(f => { if (f.teamId === teamId) f.teamId = null; });
+      log(`🏛️ Команда удалена`, 'team');
+      saveGame(); updateUI();
+    };
+  });
+}
+
+function renderCategories() {
+  const el = document.getElementById('categories-list');
+  if (!el) return;
+  let html = '';
+  DIVISIONS.forEach(d => {
+    const fighters = state.fighters.filter(f => f.division === d.id);
+    const champ = fighters.find(f => f.champion);
+    const top3 = fighters.slice().sort((a,b) => b.skill - a.skill).slice(0, 3);
+    const avgSkill = fighters.length > 0 ? Math.round(fighters.reduce((s,f) => s + f.skill, 0) / fighters.length) : 0;
+    const belt = state.customBelts[d.id] || null;
+    html += `<div class="calendar-event" style="cursor:pointer;" onclick="goToDivision('${d.id}')">
+      <div class="cal-header">
+        <div><div class="cal-name">${d.emoji} ${d.name}</div><div class="cal-week">Бойцов: ${fighters.length} · Средний скилл: ${avgSkill}</div></div>
+        ${belt ? `<span class="cal-status-badge this-week">🏆 ${belt}</span>` : ''}
+      </div>
+      <div class="cal-meta">${champ ? `👑 Чемпион: <b style="color:#ffaa00;">${champ.name}</b> (${champ.wins}-${champ.losses}, скилл ${champ.skill})` : '<span style="color:#666;">Чемпион не назначен</span>'}</div>
+      <div class="cal-fights">${top3.length > 0 ? 'Топ-3: ' + top3.map((f,i) => `${i+1}. ${f.name}`).join(' · ') : 'Нет бойцов'}</div>
+    </div>`;
+  });
+  el.innerHTML = html;
+}
+
+function goToDivision(divId) {
+  currentDivision = divId;
+  currentTab = 'fighters';
+  ['fighters','teams','categories','rankings','p4p','calendar'].forEach(tab => {
+    const el = document.getElementById('tab-' + tab);
+    if (el) el.style.display = tab === currentTab ? 'block' : 'none';
+  });
+  renderMainTabs(); updateUI();
+}
+
+function renderRankDivTabs() {
+  const el = document.getElementById('rank-div-tabs');
+  el.innerHTML = '';
+  DIVISIONS.forEach(d => {
+    const tab = document.createElement('div');
+    tab.className = 'div-tab' + (d.id === currentRankDivision ? ' active' : '');
+    tab.innerHTML = `${d.emoji} ${d.name}`;
+    tab.onclick = () => { currentRankDivision = d.id; renderRankDivTabs(); renderRankings(); };
+    el.appendChild(tab);
+  });
+}
+
+function renderRankings() {
+  const el = document.getElementById('rankings-table');
+  const fighters = state.fighters.filter(f => f.division === currentRankDivision).sort((a,b) => (b.champion - a.champion) || (b.skill - a.skill)).slice(0, 15);
+  if (fighters.length === 0) { el.innerHTML = '<div class="empty-state">Нет бойцов.</div>'; return; }
+  let html = `<div class="rank-header"><span>#</span><span>Боец</span><span>Возр.</span><span>Рекорд</span></div>`;
+  fighters.forEach((f, i) => {
+    const isChamp = f.champion;
+    html += `<div class="rank-row${isChamp ? ' champion' : ''}">
+      <span class="rank-pos ${isChamp ? 'champ' : ''}">${isChamp ? '👑 C' : '#' + (i + 1)}</span>
+      <span class="rank-name">${f.name}${f.belts.length ? ' 🏆' : ''}</span>
+      <span class="rank-age">${f.age}</span>
+      <span class="rank-rec">${f.wins}-${f.losses}</span></div>`;
+  });
+  el.innerHTML = html;
+}
+
+function calculateP4PScore(fighter) {
+  const totalFights = fighter.wins + fighter.losses;
+  const winRate = totalFights > 0 ? fighter.wins / totalFights : 0;
+  const streakBonus = fighter.streak > 0 ? fighter.streak * 5 : fighter.streak * 2;
+  return fighter.skill * 2 + winRate * 100 + streakBonus + fighter.belts.length * 30 + (fighter.champion ? 25 : 0) + fighter.wins * 3;
+}
+
+function renderP4P() {
+  const el = document.getElementById('p4p-table');
+  const ranked = state.fighters.slice().sort((a,b) => calculateP4PScore(b) - calculateP4PScore(a)).slice(0, 15);
+  if (ranked.length === 0) { el.innerHTML = '<div class="empty-state">Нет бойцов.</div>'; return; }
+  let html = `<div class="rank-header"><span>#</span><span>Боец</span><span>Возр.</span><span>Рекорд</span></div>`;
+  ranked.forEach((f, i) => {
+    const div = DIVISIONS.find(d => d.id === f.division);
+    html += `<div class="rank-row p4p">
+      <span class="rank-pos p4p-pos">#${i + 1}</span>
+      <span class="rank-name">${f.name}${f.champion ? ' 👑' : ''}${f.belts.length ? ' 🏆' : ''} <span class="division-tag">${div.emoji}</span></span>
+      <span class="rank-age">${f.age}</span>
+      <span class="rank-rec">${f.wins}-${f.losses}</span></div>`;
+  });
+  el.innerHTML = html;
+}
+
+function renderCalendar() {
+  const el = document.getElementById('calendar-list');
+  if (!state.events || state.events.length === 0) { el.innerHTML = '<div class="empty-state">Календарь пуст.</div>'; return; }
+  el.innerHTML = '';
+  [...state.events].sort((a,b) => b.week - a.week).forEach(ev => {
+    const div = document.createElement('div');
+    const isThisWeek = ev.week === state.week;
+    div.className = 'calendar-event' + (ev.status === 'past' ? ' past' : '') + (isThisWeek ? ' this-week' : '');
+    let badge = ev.status === 'past' ? '<span class="cal-status-badge past">Прошёл</span>' : isThisWeek ? '<span class="cal-status-badge this-week">Сейчас</span>' : '<span class="cal-status-badge upcoming">Скоро</span>';
+    const fightsHtml = ev.fights.map(f => {
+      const type = f.type === 'title' ? '👑 ' : f.type === 'main' ? '🔥 ' : '';
+      if (ev.status === 'past') return `<div>${type}<span style="color:#44ff88;">${f.winner.name}</span> vs <span style="color:#ff5555;">${f.loser.name}</span></div>`;
+      return `<div>${type}${f.fighterA.name} vs ${f.fighterB.name}</div>`;
+    }).join('');
+    div.innerHTML = `
+      <div class="cal-header"><div><div class="cal-name">${ev.name}</div><div class="cal-week">Неделя ${ev.week}</div></div>${badge}</div>
+      <div class="cal-meta">${ev.status === 'past' ? `Выручка: ${fmtMoney(ev.revenue || 0)} · Гонорары: ${fmtMoney(ev.fees || 0)}` : `Боёв: ${ev.fights.length}`}</div>
+      <div class="cal-fights">${fightsHtml}</div>`;
+    el.appendChild(div);
+  });
+}
+
+function renderCard() {
+  const el = document.getElementById('fight-slots');
+  el.innerHTML = '';
+  if (currentCard.length === 0) el.innerHTML = '<div class="empty-state" style="padding:14px; font-size:12px;">Кард пуст.</div>';
+  else {
+    currentCard.forEach((match, idx) => {
+      const a = state.fighters.find(f => f.id === match.a), b = state.fighters.find(f => f.id === match.b);
+      if (!a || !b) return;
+      const slot = document.createElement('div');
+      slot.className = 'fight-slot filled' + (match.type === 'title' ? ' gold' : '');
+      let typeLabel = '', typeClass = '';
+      if (match.type === 'title') { typeLabel = `👑 ${match.beltName || 'Титульный'}`; typeClass = 'title'; }
+      else if (match.type === 'main') { typeLabel = '🔥 МЕЙН-ИВЕНТ'; typeClass = 'main'; }
+      else { typeLabel = 'Обычный бой'; typeClass = 'normal'; }
+      slot.innerHTML = `
+        <div>${a.name}</div><div class="vs">VS</div><div>${b.name}</div>
+        <div class="f-type ${typeClass}">${typeLabel}</div>
+        <div style="font-size:10px; color:#8899bb; margin-top:4px;">${fmtMoney(a.fee)} + ${fmtMoney(b.fee)}</div>
+        <button class="btn-small" style="margin-top:6px; background:#552222;" data-remove="${idx}">✖ Убрать</button>`;
+      slot.querySelector('button').onclick = (e) => { e.stopPropagation(); currentCard.splice(idx, 1); updateUI(); };
+      el.appendChild(slot);
+    });
+  }
+  const addBtn = document.createElement('div');
+  addBtn.className = 'fight-slot'; addBtn.innerHTML = '➕ Добавить бой';
+  addBtn.onclick = () => openAddFightModal();
+  el.appendChild(addBtn);
+  const totalFees = currentCard.reduce((s, m) => {
+    const a = state.fighters.find(f => f.id === m.a), b = state.fighters.find(f => f.id === m.b);
+    return s + (a?.fee || 0) + (b?.fee || 0);
+  }, 0);
+  const btn = document.getElementById('btn-run-event');
+  btn.disabled = currentCard.length === 0 || totalFees > state.money;
+  if (totalFees > state.money) btn.textContent = `❌ Нужно ${fmtMoney(totalFees - state.money)}`;
+  else if (currentCard.length === 0) btn.textContent = '🎬 ПРОВЕСТИ ИВЕНТ';
+  else btn.textContent = `🎬 ПРОВЕСТИ ИВЕНТ (${fmtMoney(totalFees)})`;
+  document.getElementById('event-info').innerHTML = `Боёв: ${currentCard.length} · Гонорары: ${fmtMoney(totalFees)}`;
+}
+
+// ============ MODALS ============
+function openAddFightModal() {
+  const content = document.getElementById('modal-content');
+  const availFighters = state.fighters.filter(f => f.division === currentDivision && !currentCard.some(m => m.a === f.id || m.b === f.id));
+  if (availFighters.length < 2) {
+    content.innerHTML = `<h2>❌ Мало бойцов</h2><p>Нужно 2 свободных бойца в ${DIVISIONS.find(d => d.id === currentDivision).name}.</p><button onclick="document.getElementById('modal').classList.remove('active')">Закрыть</button>`;
+    modalEl.classList.add('active'); return;
+  }
+  const beltExists = state.customBelts[currentDivision];
+  content.innerHTML = `
+    <h2>➕ Добавить бой</h2>
+    <label>Боец 1</label>
+    <select id="sel-a"><option value="">—</option>${availFighters.map(f => `<option value="${f.id}">${f.name} · ${fmtMoney(f.fee)}</option>`).join('')}</select>
+    <label>Боец 2</label>
+    <select id="sel-b"><option value="">—</option>${availFighters.map(f => `<option value="${f.id}">${f.name} · ${fmtMoney(f.fee)}</option>`).join('')}</select>
+    <label>Тип боя</label>
+    <select id="sel-type">
+      <option value="normal">Обычный</option>
+      <option value="main">🔥 Мейн-ивент (×1.5)</option>
+      ${beltExists ? `<option value="title">👑 Титульный (×2)</option>` : ''}
+    </select>
+    <div class="btn-row"><button class="btn-primary" id="btn-confirm-add">Добавить</button><button onclick="document.getElementById('modal').classList.remove('active')">Отмена</button></div>`;
+  modalEl.classList.add('active');
+  document.getElementById('btn-confirm-add').onclick = () => {
+    const a = document.getElementById('sel-a').value, b = document.getElementById('sel-b').value, type = document.getElementById('sel-type').value;
+    if (!a || !b) return alert('Выберите обоих'); if (a === b) return alert('Нельзя с самим собой');
+    const fa = state.fighters.find(f => f.id === a), fb = state.fighters.find(f => f.id === b);
+    const totalFee = fa.fee + fb.fee;
+    const currentFees = currentCard.reduce((s, m) => {
+      const x = state.fighters.find(f => f.id === m.a), y = state.fighters.find(f => f.id === m.b);
+      return s + (x?.fee || 0) + (y?.fee || 0);
+    }, 0);
+    if (totalFee + currentFees > state.money) return alert(`Нужно ${fmtMoney(totalFee)}`);
+    let beltName = null;
+    if (type === 'title') beltName = state.customBelts[currentDivision] || 'Кастомный пояс';
+    currentCard.push({ a, b, type, beltName });
+    modalEl.classList.remove('active'); updateUI();
+  };
+}
+
+function openTitleFightModal() {
+  const content = document.getElementById('modal-content');
+  const divName = DIVISIONS.find(d => d.id === currentDivision).name;
+  const existingBelt = state.customBelts[currentDivision];
+  const availFighters = state.fighters.filter(f => f.division === currentDivision && !currentCard.some(m => m.a === f.id || m.b === f.id));
+  if (availFighters.length < 2) {
+    content.innerHTML = `<h2>👑 Титульный бой</h2><p>Нужно 2 свободных бойца.</p><button onclick="document.getElementById('modal').classList.remove('active')">Закрыть</button>`;
+    modalEl.classList.add('active'); return;
+  }
+  content.innerHTML = `
+    <h2>👑 Титульный бой</h2>
+    <p style="color:#8899bb;">${divName}</p>
+    <label>Название пояса</label>
+    <input type="text" id="belt-name-input" value="${existingBelt || 'BMF Title'}">
+    <label>Боец 1</label>
+    <select id="sel-a"><option value="">—</option>${availFighters.map(f => `<option value="${f.id}">${f.name} · ${fmtMoney(f.fee)}</option>`).join('')}</select>
+    <label>Боец 2</label>
+    <select id="sel-b"><option value="">—</option>${availFighters.map(f => `<option value="${f.id}">${f.name} · ${fmtMoney(f.fee)}</option>`).join('')}</select>
+    <div class="btn-row"><button class="btn-gold" id="btn-confirm-add">👑 Создать</button><button onclick="document.getElementById('modal').classList.remove('active')">Отмена</button></div>`;
+  modalEl.classList.add('active');
+  document.getElementById('btn-confirm-add').onclick = () => {
+    const a = document.getElementById('sel-a').value, b = document.getElementById('sel-b').value;
+    if (!a || !b) return alert('Выберите обоих'); if (a === b) return alert('Нельзя с самим собой');
+    const beltName = document.getElementById('belt-name-input').value.trim() || 'Кастомный пояс';
+    state.customBelts[currentDivision] = beltName;
+    const fa = state.fighters.find(f => f.id === a), fb = state.fighters.find(f => f.id === b);
+    const totalFee = fa.fee + fb.fee;
+    const currentFees = currentCard.reduce((s, m) => {
+      const x = state.fighters.find(f => f.id === m.a), y = state.fighters.find(f => f.id === m.b);
+      return s + (x?.fee || 0) + (y?.fee || 0);
+    }, 0);
+    if (totalFee + currentFees > state.money) return alert(`Нужно ${fmtMoney(totalFee)}`);
+    currentCard.push({ a, b, type: 'title', beltName });
+    modalEl.classList.remove('active'); updateUI();
+  };
+}
+
+function openCreateFighterModal(isChampion = false) {
+  const content = document.getElementById('modal-content');
+  content.innerHTML = `
+    <h2>${isChampion ? '👑 Чемпион' : '🥊 Новый боец'}</h2>
+    <label>Дивизион</label>
+    <select id="f-division">${renderDivisionSelect(currentDivision)}</select>
+    <label>Имя</label>
+    <input type="text" id="f-name" value="${generateName()}">
+    <label>Стиль</label>
+    <select id="f-style">${STYLES.map(s => `<option value="${s}">${STYLE_NAMES[s]}</option>`).join('')}</select>
+    <label>Возраст</label>
+    <input type="number" id="f-age" value="25" min="18" max="40">
+    <label>Гонорар ($)</label>
+    <input type="number" id="f-fee" value="${isChampion ? 50000 : MIN_FEE}" min="${MIN_FEE}" step="1000">
+    <p style="font-size:11px; color:#8899bb;">Минимум: ${fmtMoney(MIN_FEE)}</p>
+    <div class="btn-row"><button class="btn-primary" id="btn-create-confirm">Создать</button><button onclick="document.getElementById('modal').classList.remove('active')">Отмена</button></div>`;
+  modalEl.classList.add('active');
+  document.getElementById('btn-create-confirm').onclick = () => {
+    const division = document.getElementById('f-division').value;
+    const name = document.getElementById('f-name').value.trim() || generateName();
+    const style = document.getElementById('f-style').value;
+    const age = parseInt(document.getElementById('f-age').value) || 25;
+    const fee = Math.max(MIN_FEE, parseInt(document.getElementById('f-fee').value) || MIN_FEE);
+    const baseSkill = isChampion ? 70 + Math.floor(Math.random() * 20) : 30 + Math.floor(Math.random() * 40);
+    const fighter = {
+      id: 'f_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6),
+      name, division, style, age,
+      wins: isChampion ? 5 + Math.floor(Math.random() * 15) : 0, losses: 0, fee, champion: isChampion, belts: [], streak: 0, skill: baseSkill,
+      ...generateStats(style, baseSkill),
+      teamId: null
+    };
+    if (isChampion) state.fighters.forEach(f => { if (f.division === division) f.champion = false; });
+    state.fighters.push(fighter);
+    currentDivision = division; currentRankDivision = division;
+    log(`✅ Создан ${isChampion ? '👑 ' : ''}${name} (${DIVISIONS.find(d => d.id === division).name}, ${fmtMoney(fee)})`, 'info');
+    modalEl.classList.remove('active'); saveGame(); updateUI();
+  };
+}
+
+function openSignAgentModal() {
+  const agents = [];
+  for (let i = 0; i < 3; i++) agents.push(createFighter(pickRandom(DIVISIONS).id, false, pickRandom(FOREIGN_LEAGUES)));
+  renderAgentList(agents);
+}
+
+function renderAgentList(agents) {
+  const content = document.getElementById('modal-content');
+  let html = `<h2>📝 Свободные агенты</h2><p style="color:#8899bb; font-size:12px; margin-bottom:12px;">Выберите дивизион для бойца.</p>`;
+  agents.forEach((agent, i) => {
+    html += `<div style="background:#0f1626; border-radius:8px; padding:12px; margin-bottom:8px; border:1px solid #2a3a5a;">
+      <div style="font-weight:bold; color:#fff; font-size:14px;">${agent.name}</div>
+      <div style="font-size:11px; color:#ff88ff; margin-top:2px;">из ${agent.fromLeague}</div>
+      <div style="font-size:11px; color:#8899bb; margin-top:4px;">${STYLE_NAMES[agent.style]} · ${agent.age} лет · ${agent.wins}-${agent.losses}</div>
+      <div style="font-size:11px; color:#ffcc44; margin-top:2px; margin-bottom:8px;">Скилл: ${agent.skill} · Гонорар: ${fmtMoney(agent.fee)}</div>
+      <label style="font-size:11px;">Дивизион</label>
+      <select id="agent-div-${i}" style="margin-bottom:8px;">${renderDivisionSelect(agent.division)}</select>
+      <button class="btn-green btn-small" data-agent="${i}" style="width:100%;">Подписать</button>
+    </div>`;
+  });
+  html += `<button onclick="document.getElementById('modal').classList.remove('active')" style="width:100%; margin-top:12px;">Закрыть</button>`;
+  content.innerHTML = html; modalEl.classList.add('active');
+  content.querySelectorAll('button[data-agent]').forEach(btn => {
+    btn.onclick = () => {
+      const idx = parseInt(btn.dataset.agent), agent = agents[idx];
+      if (state.money < agent.fee) return alert('Недостаточно денег!');
+      const selectedDiv = document.getElementById('agent-div-' + idx).value;
+      agent.division = selectedDiv;
+      state.fighters.push(agent);
+      currentDivision = selectedDiv; currentRankDivision = selectedDiv;
+      log(`📝 Подписан ${agent.name} из ${agent.fromLeague} → ${DIVISIONS.find(d => d.id === selectedDiv).name}`, 'signing');
+      agents.splice(idx, 1);
+      if (agents.length === 0) modalEl.classList.remove('active'); else renderAgentList(agents);
+      saveGame(); updateUI();
+    };
+  });
+}
+
+function openCreateTeamModal() {
+  const content = document.getElementById('modal-content');
+  const suggestedName = pickRandom(TEAM_NAMES) + (state.teams.length > 0 ? ' ' + (state.teams.length + 1) : '');
+  content.innerHTML = `
+    <h2>🏛️ Создать команду</h2>
+    <p style="color:#8899bb;">Команда даёт +5% к скиллу всех своих бойцов.</p>
+    <label>Название команды</label>
+    <input type="text" id="team-name" value="${suggestedName}">
+    <div class="btn-row">
+      <button class="btn-purple" id="btn-team-confirm">Создать</button>
+      <button onclick="document.getElementById('modal').classList.remove('active')">Отмена</button>
+    </div>`;
+  modalEl.classList.add('active');
+  document.getElementById('btn-team-confirm').onclick = () => {
+    const name = document.getElementById('team-name').value.trim();
+    if (!name) return alert('Введите название');
+    if (state.teams.some(t => t.name.toLowerCase() === name.toLowerCase())) return alert('Такая команда уже есть');
+    state.teams.push({ id: 't_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6), name, createdAt: Date.now() });
+    log(`🏛️ Создана команда: ${name}`, 'team');
+    modalEl.classList.remove('active');
+    currentTab = 'teams';
+    saveGame(); updateUI();
+  };
+}
+
+function openAddFighterToTeamModal(teamId) {
+  const team = state.teams.find(t => t.id === teamId);
+  if (!team) return;
+  const content = document.getElementById('modal-content');
+  const available = state.fighters.filter(f => !f.teamId);
+  const current = state.fighters.filter(f => f.teamId === teamId);
+  let html = `<h2>➕ Добавить в ${team.name}</h2>`;
+  if (current.length > 0) {
+    html += `<h3 style="color:#cc88ff; font-size:13px; margin:12px 0 6px;">Уже в команде:</h3>`;
+    current.forEach(f => {
+      html += `<div style="display:flex; justify-content:space-between; align-items:center; background:#0f1626; padding:8px; border-radius:6px; margin-bottom:4px; font-size:12px;">
+        <span>${f.name} (${STYLE_NAMES[f.style]})</span>
+        <button class="btn-small" style="background:#552222;" data-remove-team="${f.id}">Убрать</button>
+      </div>`;
+    });
+  }
+  if (available.length === 0) {
+    html += `<p style="color:#666; margin-top:12px;">Нет свободных бойцов.</p>`;
+  } else {
+    html += `<h3 style="color:#8899bb; font-size:13px; margin:12px 0 6px;">Свободные бойцы:</h3>`;
+    available.forEach(f => {
+      const div = DIVISIONS.find(d => d.id === f.division);
+      html += `<div style="display:flex; justify-content:space-between; align-items:center; background:#0f1626; padding:8px; border-radius:6px; margin-bottom:4px; font-size:12px;">
+        <span>${f.name} <span style="color:#ffcc44;">${div.emoji}</span> · ${STYLE_NAMES[f.style]}</span>
+        <button class="btn-green btn-small" data-add-team="${f.id}">Добавить</button>
+      </div>`;
+    });
+  }
+  html += `<button onclick="document.getElementById('modal').classList.remove('active')" style="width:100%; margin-top:12px;">Закрыть</button>`;
+  content.innerHTML = html; modalEl.classList.add('active');
+  content.querySelectorAll('button[data-add-team]').forEach(btn => {
+    btn.onclick = () => {
+      const f = state.fighters.find(x => x.id === btn.dataset.addTeam);
+      if (f) {
+        f.teamId = teamId;
+        log(`🏛️ ${f.name} присоединился к ${team.name}`, 'team');
+        saveGame(); updateUI(); openAddFighterToTeamModal(teamId);
+      }
+    };
+  });
+  content.querySelectorAll('button[data-remove-team]').forEach(btn => {
+    btn.onclick = () => {
+      const f = state.fighters.find(x => x.id === btn.dataset.removeTeam);
+      if (f) { f.teamId = null; saveGame(); updateUI(); openAddFighterToTeamModal(teamId); }
+    };
+  });
+}
+
+// ============ LOAD / EXPORT / IMPORT ============
+function openLoadModal() {
+  const content = document.getElementById('modal-content');
+  const saved = loadGame();
+  if (!saved) {
+    content.innerHTML = `<h2>📂 Загрузить сохранение</h2><p style="color:#ff5555;">Сохранений не найдено.</p><p style="color:#8899bb; font-size:12px;">Сначала сохраните игру кнопкой «💾 Сохранить».</p><button onclick="document.getElementById('modal').classList.remove('active')" style="width:100%; margin-top:12px;">Закрыть</button>`;
+    modalEl.classList.add('active'); return;
+  }
+  const date = new Date(saved.createdAt || Date.now()).toLocaleDateString('ru-RU');
+  const time = new Date(saved.createdAt || Date.now()).toLocaleTimeString('ru-RU');
+  content.innerHTML = `
+    <h2>📂 Загрузить сохранение</h2>
+    <p style="color:#8899bb;">Текущий прогресс будет заменён.</p>
+    <div style="background:#0f1626; border-radius:8px; padding:14px; margin:12px 0; border:1px solid #44ff88;">
+      <div style="color:#44ff88; font-weight:bold; font-size:14px; margin-bottom:6px;">💾 Найдено сохранение</div>
+      <div style="font-size:12px; color:#8899bb; line-height:1.8;">
+        <div>📅 Неделя: <b style="color:#66aaff;">${saved.week}</b></div>
+        <div>🥊 Бойцов: <b style="color:#ffcc44;">${saved.fighters.length}</b></div>
+        <div>🎬 Ивентов: <b style="color:#ffcc44;">${saved.eventCount}</b></div>
+        <div>🏛️ Команд: <b style="color:#cc88ff;">${(saved.teams || []).length}</b></div>
+        <div>💰 Баланс: <b style="color:#44ff88;">${fmtMoney(saved.money)}</b></div>
+        <div>🕒 Сохранено: <b>${date} ${time}</b></div>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; margin-top:12px;">
+      <button class="btn-green" id="btn-load-confirm" style="flex:1;">✅ Загрузить</button>
+      <button onclick="document.getElementById('modal').classList.remove('active')" style="flex:1;">Отмена</button>
+    </div>
+    <button id="btn-load-delete" style="width:100%; margin-top:8px; background:#552222;">🗑️ Удалить сохранение</button>`;
+  modalEl.classList.add('active');
+  document.getElementById('btn-load-confirm').onclick = () => {
+    state = loadGame();
+    modalEl.classList.remove('active');
+    document.getElementById('welcome').style.display = 'none';
+    startGameUI();
+    log('📂 Сохранение загружено.', 'info');
+  };
+  document.getElementById('btn-load-delete').onclick = () => {
+    if (!confirm('Удалить сохранение навсегда?')) return;
+    deleteSave();
+    modalEl.classList.remove('active');
+    log('🗑️ Сохранение удалено.', 'lose');
+  };
+}
+
+function exportSave() {
+  if (!state) return;
+  try {
+    const clean = JSON.parse(JSON.stringify(state));
+    clean.logHistory = (clean.logHistory || []).map(e => ({ msg: String(e.msg), cls: String(e.cls || '') }));
+    const dataStr = JSON.stringify(clean, null, 2);
+    const blob = new Blob([dataStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const date = new Date().toISOString().slice(0, 10);
+    a.download = `mma-promotion-week${state.week}-${date}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    log('📤 Сохранение экспортировано в файл.', 'info');
+  } catch(e) { log('❌ Ошибка экспорта: ' + e.message, 'lose'); }
+}
+
+function importSave(file) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    try {
+      const parsed = JSON.parse(e.target.result);
+      if (!parsed || !parsed.fighters) throw new Error('Некорректный файл');
+      if (!confirm(`Импортировать? Неделя ${parsed.week}, ${parsed.fighters.length} бойцов, ${fmtMoney(parsed.money)}`)) return;
+      if (parsed.week === undefined) parsed.week = 1;
+      if (!parsed.events) parsed.events = [];
+      if (!parsed.teams) parsed.teams = [];
+      if (!parsed.logHistory) parsed.logHistory = [];
+      state = parsed;
+      saveGame();
+      document.getElementById('welcome').style.display = 'none';
+      startGameUI();
+      log('📥 Сохранение импортировано из файла.', 'info');
+    } catch(err) { alert('Ошибка импорта: ' + err.message); }
+  };
+  reader.readAsText(file);
+}
+
+// ============ FIGHT ============
+function simulateFight(fa, fb) {
+  const teamBonusA = fa.teamId ? 1.05 : 1;
+  const teamBonusB = fb.teamId ? 1.05 : 1;
+  let hpA = 100, hpB = 100, round = 1;
+  while (hpA > 0 && hpB > 0 && round <= 3) {
+    const atkA = (fa.strength*teamBonusA)*0.3 + (fa.strike*teamBonusA)*0.4 + fa.speed*0.2 + Math.random()*30;
+    const defB = (fb.defense*teamBonusB)*0.5 + fb.speed*0.3 + Math.random()*30;
+    const dmgA = Math.max(0, atkA - defB*0.7);
+    const atkB = (fb.strength*teamBonusB)*0.3 + (fb.strike*teamBonusB)*0.4 + fb.speed*0.2 + Math.random()*30;
+    const defA = (fa.defense*teamBonusA)*0.5 + fa.speed*0.3 + Math.random()*30;
+    const dmgB = Math.max(0, atkB - defA*0.7);
+    hpB -= dmgA; hpA -= dmgB; round++;
+  }
+  const winner = hpB <= 0 ? fa : hpA <= 0 ? fb : (hpA > hpB ? fa : fb);
+  return { winner, loser: winner === fa ? fb : fa };
+}
+
+function runEvent() {
+  if (currentCard.length === 0) return;
+  const totalFees = currentCard.reduce((s, m) => {
+    const a = state.fighters.find(f => f.id === m.a), b = state.fighters.find(f => f.id === m.b);
+    return s + a.fee + b.fee;
+  }, 0);
+  if (totalFees > state.money) return alert('Недостаточно денег!');
+  let revenue = 0;
+  currentCard.forEach(match => {
+    const a = state.fighters.find(f => f.id === match.a), b = state.fighters.find(f => f.id === match.b);
+    const base = 15000 + ((a.skill + b.skill) / 2) * 250 + Math.random() * 15000;
+    const mult = match.type === 'title' ? 2 : match.type === 'main' ? 1.5 : 1;
+    revenue += Math.round(base * mult);
+  });
+  state.money += revenue; state.totalRevenue += revenue;
+  state.money -= totalFees; state.totalExpenses += totalFees;
+  state.eventCount++;
+  const results = [], eventFights = [];
+  currentCard.forEach(match => {
+    const fa = state.fighters.find(f => f.id === match.a), fb = state.fighters.find(f => f.id === match.b);
+    const sim = simulateFight(fa, fb);
+    sim.winner.wins++; sim.winner.streak = Math.max(1, (sim.winner.streak || 0) + 1);
+    sim.loser.losses++; sim.loser.streak = Math.min(-1, (sim.loser.streak || 0) - 1);
+    if (match.type === 'title') {
+      state.fighters.forEach(f => {
+        if (f.belts.some(bl => bl.division === fa.division)) f.belts = f.belts.filter(bl => bl.division !== fa.division);
+      });
+      state.fighters.forEach(f => { if (f.division === fa.division && f.champion) f.champion = false; });
+      sim.winner.belts.push({ division: fa.division, name: match.beltName });
+      sim.winner.champion = true;
+    }
+    results.push({ match, sim });
+    eventFights.push({ type: match.type, fighterA: { name: fa.name }, fighterB: { name: fb.name }, winner: { name: sim.winner.name }, loser: { name: sim.loser.name } });
+  });
+  const eventName = `${pickRandom(EVENT_NAMES)} ${state.eventCount}`;
+  state.events.push({ id: 'e_' + Date.now(), name: eventName, week: state.week, status: 'past', fights: eventFights, revenue, fees: totalFees });
+  state.week++;
+  log(`🎬 ИВЕНТ #${state.eventCount}: ${eventName}`, 'info');
+  log(`💰 +${fmtMoney(revenue)} · -${fmtMoney(totalFees)}`, revenue > totalFees ? 'money-in' : 'money-out');
+  results.forEach(({ match, sim }) => {
+    let label = 'Обычный';
+    if (match.type === 'title') label = `👑 ${match.beltName}`;
+    else if (match.type === 'main') label = '🔥 Мейн';
+    log(`[${label}] ${sim.winner.name} победил ${sim.loser.name}`, 'win');
+  });
+  currentCard = [];
+  saveGame();
+  showEventResults(results, revenue, totalFees);
+  updateUI();
+}
+
+function showEventResults(results, revenue, fees) {
+  const content = document.getElementById('modal-content');
+  let html = `<h2>🎬 Результаты</h2>`;
+  html += `<p style="color:#44ff88;">Выручка: +${fmtMoney(revenue)}</p>`;
+  html += `<p style="color:#ff5555;">Гонорары: -${fmtMoney(fees)}</p>`;
+  html += `<p style="color:${revenue-fees > 0 ? '#44ff88' : '#ff5555'}; font-size:16px;"><b>Прибыль: ${fmtMoney(revenue-fees)}</b></p>`;
+  results.forEach(({ match, sim }) => {
+    let label = match.type === 'title' ? `👑 ${match.beltName}` : match.type === 'main' ? '🔥 Мейн' : 'Обычный';
+    html += `<div style="background:#0f1626; border-radius:8px; padding:10px; margin-top:8px;">
+      <div style="color:#ffcc44; font-size:11px; text-transform:uppercase;">${label}</div>
+      <div style="font-size:14px; margin-top:4px;"><b style="color:#44ff88;">${sim.winner.name}</b> победил <span style="color:#ff5555;">${sim.loser.name}</span></div></div>`;
+  });
+  html += `<button onclick="document.getElementById('modal').classList.remove('active')" style="width:100%; margin-top:16px;" class="btn-primary">Продолжить</button>`;
+  content.innerHTML = html; modalEl.classList.add('active');
+}
+
+// ============ WELCOME / START ============
+function initWelcome() {
+  const welcomeEl = document.getElementById('welcome');
+  const saved = loadGame();
+  if (saved) {
+    document.getElementById('continue-wrap').style.display = 'block';
+    const date = new Date(saved.createdAt || Date.now()).toLocaleDateString('ru-RU');
+    document.getElementById('save-info').textContent = `Неделя ${saved.week}, ${saved.fighters.length} бойцов, ${fmtMoney(saved.money)} (от ${date})`;
+    document.getElementById('btn-continue').onclick = () => { state = saved; welcomeEl.style.display = 'none'; startGameUI(); };
+  } else {
+    document.getElementById('continue-wrap').style.display = 'none';
+  }
+  document.getElementById('btn-load-welcome').onclick = () => openLoadModal();
+  document.getElementById('btn-new-start').onclick = () => {
+    state = createInitialState(); saveGame(); welcomeEl.style.display = 'none'; startGameUI();
+    log('🏟️ Добро пожаловать в MMA Promotion v3.1!', 'info');
+    log('💰 Стартовый капитал: $100,000', 'money-in');
+    log('Создайте бойцов или подпишите свободных агентов!', 'info');
+  };
+}
+
+function startGameUI() {
+  logEl.innerHTML = '';
+  if (state.logHistory && state.logHistory.length > 0) {
+    state.logHistory.slice(-30).forEach(entry => {
+      const div = document.createElement('div'); div.className = entry.cls || ''; div.innerHTML = entry.msg; logEl.prepend(div);
+    });
+  }
+  updateUI();
+}
+
+function newCareer() {
+  const content = document.getElementById('modal-content');
+  content.innerHTML = `<h2>🔄 Новая карьера</h2><p>Прогресс будет удалён. Продолжить?</p>
+    <div style="display:flex; gap:8px; margin-top:16px;"><button id="confirm-new" class="btn-primary" style="flex:1;">Да</button><button onclick="document.getElementById('modal').classList.remove('active')" style="flex:1;">Отмена</button></div>`;
+  modalEl.classList.add('active');
+  document.getElementById('confirm-new').onclick = () => {
+    deleteSave(); state = null; currentCard = []; currentTab = 'fighters'; modalEl.classList.remove('active');
+    document.getElementById('welcome').style.display = 'flex'; initWelcome();
+  };
+}
+
+// ============ EVENT BINDINGS ============
+document.getElementById('btn-create-fighter').onclick = () => openCreateFighterModal(false);
+document.getElementById('btn-create-champ').onclick = () => openCreateFighterModal(true);
+document.getElementById('btn-sign-agent').onclick = openSignAgentModal;
+document.getElementById('btn-create-team').onclick = openCreateTeamModal;
+document.getElementById('btn-run-event').onclick = runEvent;
+document.getElementById('btn-clear-card').onclick = () => { if (currentCard.length === 0) return; currentCard = []; updateUI(); };
+document.getElementById('btn-add-title').onclick = openTitleFightModal;
+document.getElementById('btn-save').onclick = () => {
+  if (saveGame()) { log('💾 Сохранено.', 'info'); updateUI(); }
+  else { log('❌ Ошибка сохранения. См. консоль (F12).', 'lose'); }
+};
+document.getElementById('btn-load').onclick = openLoadModal;
+document.getElementById('btn-export').onclick = exportSave;
+document.getElementById('btn-import').onclick = () => document.getElementById('import-file').click();
+document.getElementById('import-file').onchange = (e) => {
+  const file = e.target.files[0];
+  if (file) importSave(file);
+  e.target.value = '';
+};
+document.getElementById('btn-new-career').onclick = newCareer;
+
+initWelcome();
+</script>
+</body>
+</html>
